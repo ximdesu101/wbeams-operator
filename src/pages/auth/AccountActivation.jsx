@@ -43,6 +43,7 @@ import {
 } from "@/schemas/authSchema";
 import { zodFieldValidator } from "@/lib/validators";
 import { toast } from "sonner";
+import { PasswordStrength } from "@/components/password-strength";
 import { Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
 
 function OperatorActivation({ className, ...props }) {
@@ -228,6 +229,7 @@ function OperatorActivation({ className, ...props }) {
                                                                 (message) => ({ message })
                                                             )}
                                                         />
+                                                        <PasswordStrength password={field.state.value} />
                                                     </Field>
                                                 )}
                                             </form.Field>

@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -9,14 +9,14 @@ import { toast } from "sonner";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
     InputGroup,
-    InputGroupTextarea,
+    InputGroupAddon,
     InputGroupInput,
+    InputGroupTextarea,
 } from "@/components/ui/input-group";
 import {
     Sheet,
     SheetHeader,
     SheetTitle,
-    SheetDescription,
     SheetContent,
     SheetFooter,
     SheetClose,
@@ -29,32 +29,26 @@ import {
     FieldContent,
     FieldTitle,
 } from "@/components/ui/field";
-import { Send } from "lucide-react";
+import { GripVertical, Plus, Send, Trash2 } from "lucide-react";
 import { alertSchema } from "@/schemas/alertSchema";
 import { zodFieldValidator } from "@/lib/validators";
+import { severityStyles } from "@/lib/helper";
 import { sendAlert } from "@/services/alertService";
-
-const severityStyles = {
-    emerald: {
-        card: "has-[[data-state=checked]]:border-emerald-500 has-[[data-state=checked]]:bg-emerald-50 dark:has-[[data-state=checked]]:bg-emerald-950/40",
-        text: "has-[[data-state=checked]]:text-emerald-700 dark:has-[[data-state=checked]]:text-emerald-400",
-    },
-    yellow: {
-        card: "has-[[data-state=checked]]:border-yellow-500 has-[[data-state=checked]]:bg-yellow-50 dark:has-[[data-state=checked]]:bg-yellow-950/40",
-        text: "has-[[data-state=checked]]:text-yellow-700 dark:has-[[data-state=checked]]:text-yellow-400",
-    },
-    orange: {
-        card: "has-[[data-state=checked]]:border-orange-500 has-[[data-state=checked]]:bg-orange-50 dark:has-[[data-state=checked]]:bg-orange-950/40",
-        text: "has-[[data-state=checked]]:text-orange-700 dark:has-[[data-state=checked]]:text-orange-400",
-    },
-    red: {
-        card: "has-[[data-state=checked]]:border-red-500 has-[[data-state=checked]]:bg-red-50 dark:has-[[data-state=checked]]:bg-red-950/40",
-        text: "has-[[data-state=checked]]:text-red-700 dark:has-[[data-state=checked]]:text-red-400",
-    },
-};
 
 const ComposeAlert = ({ open, onOpenChange, alertType, onSuccess }) => {
     const queryClient = useQueryClient();
+    const [instructions, setInstructions] = useState([""]);
+
+    const updateInstruction = (index, value) =>
+        setInstructions((prev) =>
+            prev.map((item, i) => (i === index ? value : item))
+        );
+    const addInstruction = () =>
+        setInstructions((prev) => [...prev, ""]);
+    const removeInstruction = (index) =>
+        setInstructions((prev) =>
+            prev.length === 1 ? prev : prev.filter((_, i) => i !== index)
+        );
 
     const sendAlertMutation = useMutation({
         mutationFn: (values) =>
@@ -62,8 +56,7 @@ const ComposeAlert = ({ open, onOpenChange, alertType, onSuccess }) => {
                 alert_type_id: alertType.id,
                 title: alertType.name,
                 message: values.message,
-                response_instructions: values.instructions
-                    .split("\n")
+                response_instructions: instructions
                     .map((line) => line.trim())
                     .filter(Boolean),
                 severity: values.severity,
@@ -75,6 +68,7 @@ const ComposeAlert = ({ open, onOpenChange, alertType, onSuccess }) => {
             queryClient.invalidateQueries({ queryKey: ["alerts"] });
             queryClient.invalidateQueries({ queryKey: ["recent-dispatched"] });
             form.reset();
+            setInstructions([""]);
             onOpenChange(false);
             onSuccess?.();
         },
@@ -96,7 +90,6 @@ const ComposeAlert = ({ open, onOpenChange, alertType, onSuccess }) => {
     const form = useForm({
         defaultValues: {
             message: "",
-            instructions: "",
             severity: "low",
             targetRoles: ["student", "faculty", "staff"],
             channels: ["email", "web_push", "sms"],
@@ -120,11 +113,12 @@ const ComposeAlert = ({ open, onOpenChange, alertType, onSuccess }) => {
         if (!open || !alertType) return;
         form.reset({
             message: alertType.description ?? "",
-            instructions: (alertType.response_instructions ?? []).join("\n"),
             severity: alertType.severity ?? "low",
             targetRoles: ["student", "faculty", "staff"],
             channels: ["email", "web_push", "sms"],
         });
+        const saved = alertType.response_instructions;
+        setInstructions(Array.isArray(saved) && saved.length > 0 ? saved : [""]);
     }, [open, alertType, form]);
 
     return (
@@ -181,26 +175,65 @@ const ComposeAlert = ({ open, onOpenChange, alertType, onSuccess }) => {
                             </form.Field>
 
                             {/* Response Instructions */}
-                            <form.Field name="instructions">
-                                {(field) => (
-                                    <Field>
-                                        <FieldLabel htmlFor={field.name}>
-                                            Response Instructions
-                                        </FieldLabel>
-                                        <InputGroup>
-                                            <InputGroupTextarea
-                                                id={field.name}
-                                                rows={4}
-                                                className="min-h-[100px] resize-none no-scrollbar"
-                                                placeholder="One instruction per line"
-                                                value={field.state.value}
-                                                onChange={(e) => field.handleChange(e.target.value)}
-                                                disabled={sendAlertMutation.isPending}
-                                            />
-                                        </InputGroup>
-                                    </Field>
-                                )}
-                            </form.Field>
+                            <Field>
+                                <FieldLabel>Response Instructions</FieldLabel>
+                                <div className="flex flex-col gap-2">
+                                    {instructions.map((step, index) => (
+                                        <div
+                                            key={index}
+                                            className="flex items-center gap-2"
+                                        >
+                                            <GripVertical className="shrink-0 text-muted-foreground/50" />
+                                            <InputGroup className="flex-1">
+                                                <InputGroupAddon>
+                                                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
+                                                        {index + 1}
+                                                    </span>
+                                                </InputGroupAddon>
+                                                <InputGroupInput
+                                                    placeholder={
+                                                        index === 0
+                                                            ? "e.g. Drop to the ground"
+                                                            : index === 1
+                                                                ? "e.g. Take cover under sturdy furniture"
+                                                                : "Add the next step"
+                                                    }
+                                                    value={step}
+                                                    onChange={(e) =>
+                                                        updateInstruction(index, e.target.value)
+                                                    }
+                                                    disabled={sendAlertMutation.isPending}
+                                                />
+                                            </InputGroup>
+                                            {index === 0 ? (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="icon"
+                                                    aria-label="Add step"
+                                                    onClick={addInstruction}
+                                                    disabled={sendAlertMutation.isPending}
+                                                    className="shrink-0 text-muted-foreground hover:text-primary"
+                                                >
+                                                    <Plus className="h-4 w-4" />
+                                                </Button>
+                                            ) : (
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="icon"
+                                                    aria-label="Remove step"
+                                                    onClick={() => removeInstruction(index)}
+                                                    disabled={sendAlertMutation.isPending}
+                                                    className="shrink-0 text-muted-foreground hover:text-destructive"
+                                                >
+                                                    <Trash2 className="h-4 w-4" />
+                                                </Button>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </Field>
 
                             {/* Severity */}
                             <form.Field name="severity">
@@ -214,35 +247,53 @@ const ComposeAlert = ({ open, onOpenChange, alertType, onSuccess }) => {
                                             disabled={sendAlertMutation.isPending}
                                         >
                                             {[
-                                                { value: "low", title: "Low", color: "emerald" },
-                                                { value: "medium", title: "Medium", color: "yellow" },
-                                                { value: "high", title: "High", color: "orange" },
-                                                { value: "critical", title: "Critical", color: "red" },
-                                            ].map((opt) => (
-                                                <FieldLabel
-                                                    key={opt.value}
-                                                    htmlFor={`${opt.value}-severity`}
-                                                    className="cursor-pointer"
-                                                >
-                                                    <Field
-                                                        className={cn(
-                                                            "flex h-10 w-full items-center justify-center rounded-md border transition-colors",
-                                                            severityStyles[opt.color].card,
-                                                            severityStyles[opt.color].text
-                                                        )}
-                                                    >
-                                                        <FieldContent className="text-center text-sm">
-                                                            {opt.title}
-                                                        </FieldContent>
+                                                { value: "low", title: "Low" },
+                                                { value: "medium", title: "Medium" },
+                                                { value: "high", title: "High" },
+                                                { value: "critical", title: "Critical" },
+                                            ].map((opt) => {
+                                                const styles =
+                                                    severityStyles[opt.value];
+                                                const selected =
+                                                    field.state.value ===
+                                                    opt.value;
 
+                                                return (
+                                                    <div
+                                                        key={opt.value}
+                                                        className="relative"
+                                                    >
                                                         <RadioGroupItem
                                                             value={opt.value}
                                                             id={`${opt.value}-severity`}
-                                                            className="sr-only"
+                                                            className="sr-only after:hidden"
                                                         />
-                                                    </Field>
-                                                </FieldLabel>
-                                            ))}
+                                                        <label
+                                                            htmlFor={`${opt.value}-severity`}
+                                                            onClick={(event) => {
+                                                                event.preventDefault();
+                                                                if (
+                                                                    !sendAlertMutation.isPending
+                                                                ) {
+                                                                    field.handleChange(
+                                                                        opt.value
+                                                                    );
+                                                                }
+                                                            }}
+                                                            className={cn(
+                                                                "flex h-10 w-full cursor-pointer touch-manipulation select-none items-center justify-center rounded-md border text-center text-sm transition-colors",
+                                                                styles.option,
+                                                                selected &&
+                                                                    styles.selected,
+                                                                sendAlertMutation.isPending &&
+                                                                    "cursor-not-allowed opacity-60"
+                                                            )}
+                                                        >
+                                                            {opt.title}
+                                                        </label>
+                                                    </div>
+                                                );
+                                            })}
                                         </RadioGroup>
                                         <FieldError
                                             errors={field.state.meta.errors.map((message) => ({ message }))}

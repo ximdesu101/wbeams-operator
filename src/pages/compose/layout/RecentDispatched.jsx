@@ -34,14 +34,8 @@ import {
     ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { severityStyles } from "@/lib/helper";
 import { getRecentDispatched, resolveAlert } from "@/services/alertService";
-
-const severityVariant = {
-    low: "secondary",
-    medium: "outline",
-    high: "default",
-    critical: "destructive",
-};
 
 const severityLabel = {
     low: "Low",
@@ -126,8 +120,11 @@ function AlertItem({ alert, onResolve, resolving }) {
                         {alert.title || alert.alert_type?.name || "Alert"}
                     </p>
                     <Badge
-                        variant={severityVariant[severity] || "secondary"}
-                        className="shrink-0 capitalize"
+                        variant="outline"
+                        className={cn(
+                            "shrink-0 capitalize",
+                            severityStyles[severity]?.badge
+                        )}
                     >
                         {severityLabel[severity] || severity}
                     </Badge>

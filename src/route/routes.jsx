@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import App from "@/App";
 import Login from "@/pages/auth/Login";
@@ -10,6 +10,7 @@ const AccountActivitation = lazy(() => import("@/pages/auth/AccountActivation"))
 const ResetPassword = lazy(() => import("@/pages/auth/ResetPassword"));
 const Compose = lazy(() => import("@/pages/compose/Compose"));
 const Reports = lazy(() => import("@/pages/reports/ReportedIncidents"));
+const Profile = lazy(() => import("@/pages/profile/Profile"));
 
 const withSuspense = (Component) => (
     <Suspense fallback={<PageLoader />}>
@@ -49,6 +50,10 @@ export const router = createBrowserRouter([
                     {
                         path: "reports",
                         element: withSuspense(Reports),
+                    },
+                    {
+                        path: "profile",
+                        element: withSuspense(Profile),
                     },
                 ],
             },

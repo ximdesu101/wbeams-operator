@@ -1,17 +1,17 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useOperatorSSEReady } from "@/hooks/sseChannel";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
     BellRing,
     FileWarning,
     LogOut,
-    ShieldCheck,
     UserRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
     Avatar,
     AvatarFallback,
+    AvatarImage,
 } from "@/components/ui/avatar";
 import {
     DropdownMenu,
@@ -53,6 +53,7 @@ function getInitials(name, email) {
 const navItems = [
     { to: "/compose-alert", label: "Compose Alert", icon: BellRing },
     { to: "/reports", label: "Reported Incidents", icon: FileWarning },
+    { to: "/profile", label: "Profile", icon: UserRound },
 ];
 
 export default function OperatorLayout() {
@@ -62,7 +63,20 @@ export default function OperatorLayout() {
     // One multiplexed SSE connection for the whole operator app
     useOperatorSSEReady(1200);
 
-    const user = useMemo(() => getOperatorUser(), []);
+    const [user, setUser] = useState(getOperatorUser);
+
+    useEffect(() => {
+        const syncUser = () => setUser(getOperatorUser());
+
+        window.addEventListener("operator-profile-updated", syncUser);
+        window.addEventListener("storage", syncUser);
+
+        return () => {
+            window.removeEventListener("operator-profile-updated", syncUser);
+            window.removeEventListener("storage", syncUser);
+        };
+    }, []);
+
     const displayName =
         [user?.first_name, user?.last_name].filter(Boolean).join(" ") ||
         user?.name ||
@@ -130,6 +144,10 @@ export default function OperatorLayout() {
                                     className="h-10 gap-2 px-2 data-[state=open]:bg-muted"
                                 >
                                     <Avatar className="size-7">
+                                        <AvatarImage
+                                            src={user?.photo_url || undefined}
+                                            alt={displayName}
+                                        />
                                         <AvatarFallback>
                                             {getInitials(displayName, displayEmail)}
                                         </AvatarFallback>
@@ -153,7 +171,10 @@ export default function OperatorLayout() {
                                     </div>
                                 </DropdownMenuLabel>
                                 <DropdownMenuSeparator />
-                                <DropdownMenuItem disabled className="gap-2">
+                                <DropdownMenuItem
+                                    className="gap-2"
+                                    onClick={() => navigate("/profile")}
+                                >
                                     <UserRound className="size-4" />
                                     Profile
                                 </DropdownMenuItem>

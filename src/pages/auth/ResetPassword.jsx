@@ -37,6 +37,7 @@ import {
 import { zodFieldValidator } from "@/lib/validators";
 import { toast } from "sonner";
 import { Eye, EyeOff, LockKeyhole } from "lucide-react";
+import { PasswordStrength } from "@/components/password-strength";
 
 function ResetPassword({ className, ...props }) {
     const navigate = useNavigate();
@@ -215,6 +216,7 @@ function ResetPassword({ className, ...props }) {
                                                                 (message) => ({ message })
                                                             )}
                                                         />
+                                                        <PasswordStrength password={field.state.value} />
                                                     </Field>
                                                 )}
                                             </form.Field>
