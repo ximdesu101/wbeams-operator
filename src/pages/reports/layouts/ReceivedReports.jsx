@@ -15,7 +15,7 @@ const ReceivedReports = ({ filter = "incoming", onMetricsChange }) => {
     const { data, isLoading, isError } = useQuery({
         queryKey: ["operator-reports"],
         queryFn: async () => {
-            const response = await api.get("/operator/reports");
+            const response = await api.get("/operator/reports", { params: { per_page: 200 } });
             const payload = response.data?.data ?? response.data ?? [];
             return Array.isArray(payload) ? payload : [];
         },

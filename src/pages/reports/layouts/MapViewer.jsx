@@ -215,7 +215,7 @@ export default function MapViewer() {
     const { data, isLoading, isError } = useQuery({
         queryKey: ["operator-reports"],
         queryFn: async () => {
-            const response = await api.get("/operator/reports");
+            const response = await api.get("/operator/reports", { params: { per_page: 200 } });
             return response.data?.data ?? [];
         },
     });

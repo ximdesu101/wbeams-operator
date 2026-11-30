@@ -11,6 +11,6 @@ export const alertSchema = z.object({
         .array(z.enum(["student", "faculty", "staff"]))
         .min(1, "Select at least one recipient group."),
     channels: z
-        .array(z.enum(["email", "web_push", "sms"]))
+        .array(z.enum(["email", "sms"]))
         .min(1, "Select at least one delivery channel."),
 });

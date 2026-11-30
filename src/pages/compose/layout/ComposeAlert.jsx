@@ -92,7 +92,7 @@ const ComposeAlert = ({ open, onOpenChange, alertType, onSuccess }) => {
             message: "",
             severity: "low",
             targetRoles: ["student", "faculty", "staff"],
-            channels: ["email", "web_push", "sms"],
+            channels: ["email", "sms"],
         },
         onSubmit: async ({ value }) => {
             const result = alertSchema.safeParse(value);
@@ -115,7 +115,7 @@ const ComposeAlert = ({ open, onOpenChange, alertType, onSuccess }) => {
             message: alertType.description ?? "",
             severity: alertType.severity ?? "low",
             targetRoles: ["student", "faculty", "staff"],
-            channels: ["email", "web_push", "sms"],
+            channels: ["email", "sms"],
         });
         const saved = alertType.response_instructions;
         setInstructions(Array.isArray(saved) && saved.length > 0 ? saved : [""]);
@@ -381,14 +381,13 @@ const ComposeAlert = ({ open, onOpenChange, alertType, onSuccess }) => {
 
                                     const CHANNEL_DETAILS = [
                                         { value: "email", title: "Email" },
-                                        { value: "web_push", title: "In-App" },
                                         { value: "sms", title: "SMS" },
                                     ];
 
                                     return (
                                         <Field data-invalid={!field.state.meta.isValid}>
                                             <FieldLabel>Channels</FieldLabel>
-                                            <div className="grid grid-cols-3 gap-2">
+                                            <div className="grid grid-cols-2 gap-2">
                                                 {CHANNEL_DETAILS.map((opt) => (
                                                     <FieldLabel
                                                         key={opt.value}
