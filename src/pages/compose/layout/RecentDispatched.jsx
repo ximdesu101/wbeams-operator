@@ -44,6 +44,20 @@ const severityLabel = {
     critical: "Critical",
 };
 
+function formatAlertTime(value) {
+    if (!value) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+
+    return new Intl.DateTimeFormat(undefined, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+    }).format(date);
+}
+
 function AlertListSkeleton() {
     return (
         <div className="space-y-3 p-4">
@@ -137,8 +151,8 @@ function AlertItem({ alert, onResolve, resolving }) {
                 ) : null}
 
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted-foreground">
-                    {alert.sent_at_label ? (
-                        <span>{alert.sent_at_label}</span>
+                    {(alert.sent_at || alert.sent_at_label) ? (
+                        <span>{formatAlertTime(alert.sent_at) ?? alert.sent_at_label}</span>
                     ) : null}
 
                     {Array.isArray(alert.channels) && alert.channels.length > 0 ? (
@@ -153,11 +167,11 @@ function AlertItem({ alert, onResolve, resolving }) {
                     ) : null}
 
                     {/* Resolved date shown in resolved tab */}
-                    {!isActive && alert.resolved_at_label ? (
+                    {!isActive && (alert.resolved_at || alert.resolved_at_label) ? (
                         <>
                             <span aria-hidden>•</span>
                             <span className="text-green-600 font-medium">
-                                Resolved {alert.resolved_at_label}
+                                Resolved {formatAlertTime(alert.resolved_at) ?? alert.resolved_at_label}
                             </span>
                         </>
                     ) : null}
